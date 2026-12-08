@@ -1,154 +1,194 @@
 #include "lse.h"
-#include <assert.h>
 #include <stddef.h>
-#include <stdbool.h>
-/* Representacao interna: NAO mover para lse.h. */
+#include <stdlib.h>
+
 typedef struct elem {
     void *carga;
     struct elem *prox;
 } t_elem;
+
 struct lse {
     t_elem *inicio;
+    t_elem *fim;      
     int tamanho;
-    /* M08 (otimizacao opcional): t_elem *fim; */
 };
 
-criar_elem_lse(void* carga){
-    t_elem* novo = malloc(sizeof(t_elem));
+static t_elem *elem_criar(void *carga) {
+    t_elem *novo = malloc(sizeof(t_elem));
+    if (novo == NULL) {
+        return NULL;
+    }
     novo->carga = carga;
     novo->prox = NULL;
-
     return novo;
 }
-/* Stubs intencionalmente incompletos; testes devem falhar ate implementacao. */
-t_lse* lse_criar(void){
-    t_lse* nova = malloc(sizeof(t_lse));
-    nova->inicio =NULL;
-    nova->tamanho=0;
-    return nova;
-} /* TODO M02/M03 */
-int lse_tamanho(t_lse* lista){
-    assert(lista!=NULL);
 
-    return lista->tamanho;
-    } /* TODO M03 */
-
-
-void* lse_primeiro(t_lse* lista){
-    if (lista!=NULL)
-    {
-        printf("%d", lista->inicio);
-    }else{
-        printf("a lista esta vazia\n");
+t_lse *lse_criar(void) {
+    t_lse *lista = malloc(sizeof(t_lse));
+    if (lista == NULL) {
+        return NULL;
     }
+    lista->inicio = NULL;
+    lista->fim = NULL;
+    lista->tamanho = 0;
+    return lista;
+}
 
-} /* TODO M03 */
-int lse_inserir_inicio(t_lse* lista, void* carga) {
-    t_elem* novo = criar_elem_lse(carga);
-    if(carga == NULL){
+int lse_tamanho(const t_lse *lista) {
+    if (lista == NULL) {
         return 0;
     }
-    if(lista->inicio == NULL){
-        lista->inicio = novo;
-    }else {
-        novo->prox = lista->inicio;
-        lista->inicio = novo;
+    return lista->tamanho;
+}
+
+void *lse_primeiro(const t_lse *lista) {
+    if (lista == NULL || lista->inicio == NULL) {
+        return NULL;
+    }
+    return lista->inicio->carga;
+}
+
+int lse_inserir_inicio(t_lse *lista, void *carga) {
+    if (lista == NULL) {
+        return 0;
+    }
+    t_elem *novo = elem_criar(carga);
+    if (novo == NULL) {
+        return 0;
+    }
+    novo->prox = lista->inicio;
+    lista->inicio = novo;
+    if (lista->fim == NULL) {       
+        lista->fim = novo;
     }
     lista->tamanho++;
     return 1;
-} /* TODO M04 */
+}
+
 int lse_inserir_fim(t_lse *lista, void *carga) {
-    assert(lista!=NULL);
-    t_elem* novo=criar_elem_lse(carga);
-    if(novo==NULL){
+    if (lista == NULL) {
         return 0;
     }
-    if(lista->inicio == NULL){
-        lista->inicio = novo;
-    }else{
-        t_elem* cam = lista->inicio;
-        while (cam->prox!=NULL)
-        {
-            cam = cam->prox;
-        }
-        cam->prox=novo;
+    t_elem *novo = elem_criar(carga);
+    if (novo == NULL) {
+        return 0;
     }
+    if (lista->fim == NULL) {       
+        lista->inicio = novo;
+    } else {
+        lista->fim->prox = novo;    
+    }
+    lista->fim = novo;
+    lista->tamanho++;
     return 1;
-} /* TODO M04 */
+}
+
 void *lse_remover_inicio(t_lse *lista) {
-    assert(lista==NULL);
-    if(lista->tamanho == 0){
+    if (lista == NULL || lista->inicio == NULL) {
         return NULL;
     }
-    t_elem* prim = lista->inicio;
-
-    lista->inicio = prim->prox;
-
-    void* carga = prim->carga;
-    free(prim);
-
+    t_elem *removido = lista->inicio;
+    void *carga = removido->carga;
+    lista->inicio = removido->prox;
+    if (lista->inicio == NULL) {    
+        lista->fim = NULL;
+    }
     lista->tamanho--;
-
+    free(removido);
     return carga;
-} /* TODO M04 */
-void *lse_buscar(t_lse *lista, const void *chave, t_lse_comparador comparar){
+}
 
-    assert(lista!=NULL);
-    t_elem* cam = lista->inicio;
-    while (cam!=NULL)
-    {
-        if (comparar(cam->carga, chave) == 0){
-            //achei
-            return cam->carga;
-        }else{
-            cam = cam->prox;
+
+void *lse_buscar(const t_lse *lista, const void *chave, t_comparador comparar) {
+    if (lista == NULL || comparar == NULL) {
+        return NULL;
+    }
+    for (const t_elem *atual = lista->inicio; atual != NULL; atual = atual->prox) {
+        if (comparar(atual->carga, chave) == 0) {
+            return atual->carga;
         }
     }
     return NULL;
-} /* TODO M04 */
-void *lse_remover(t_lse *lista, const void *chave, t_lse_comparador comparar) {
-    bool achou;
-    achou = false;
-    t_elem* cam = lista->inicio;
-    t_elem* ant = NULL;
-    while ((cam!=NULL) && (!achou))
-    {
-        if (comparar(chave, cam->carga)== 0)
-        {
-            achou = true;
-        }else{
-            ant = cam;
-            cam = cam->prox;
-        }
-    }
-    if (!achou)
-    {
-        return NULL;
-    }else{
-        if (lista->inicio == cam)
-        {
-            lista->inicio = cam->prox;
-        }else{
-            ant->prox = cam->prox;
-        }
-        void* carga = cam->carga;
-        free(cam);
-        return carga;
-    }
-    
-    
-} /* TODO M04 */
-int lse_inserir_ordenado(t_lse *l, void *c, t_comparador cmp) { (void)l; (void)c; (void)cmp; return 0; } /* TODO M05 */
-void lse_destruir(t_lse* lista, t_lse_destruir_carga destruir_carga){
+}
 
-    t_elem* cam = lista->inicio;
-    while (cam!=NULL)
-    {
-        t_elem* prox = cam->prox;
-        destruir_carga(cam->carga);
-        free(cam);
-        cam = prox;
+
+void *lse_remover(t_lse *lista, const void *chave, t_comparador comparar) {
+    if (lista == NULL || comparar == NULL) {
+        return NULL;
+    }
+    t_elem *anterior = NULL;
+    t_elem *atual = lista->inicio;
+    while (atual != NULL) {
+        if (comparar(atual->carga, chave) == 0) {
+            if (anterior == NULL) {
+                lista->inicio = atual->prox;
+            } else {
+                anterior->prox = atual->prox;
+            }
+            if (atual == lista->fim) {  
+                lista->fim = anterior;
+            }
+            void *carga = atual->carga;
+            lista->tamanho--;
+            free(atual);
+            return carga;
+        }
+        anterior = atual;
+        atual = atual->prox;
+    }
+    return NULL;
+}
+
+
+int lse_inserir_ordenado(t_lse *lista, void *carga, t_comparador comparar) {
+    if(lista == NULL || comparar == NULL){
+        return 0;
+    }
+    t_elem *novo = elem_criar(carga);
+    if(novo == NULL){
+        return 0;
+    }
+    t_elem *anterior = NULL;
+    t_elem *atual = lista->inicio;
+    while(atual != NULL && comparar(atual->carga, carga) <= 0){
+      anterior = atual;
+      atual = atual->prox;
+    }
+    novo->prox = atual;
+    if(anterior == NULL){
+        lista->inicio = novo;
+    }else {
+       anterior->prox = novo;
+    }
+    if(atual == NULL){              
+        lista->fim = novo;
+    }
+    lista->tamanho++;
+    return 1;   
+}
+
+
+void lse_percorrer(const t_lse *lista, t_lse_visitar visitar) {
+    if (lista == NULL || visitar == NULL) {
+        return;
+    }
+    for (const t_elem *atual = lista->inicio; atual != NULL; atual = atual->prox) {
+        visitar(atual->carga);
+    }
+}
+
+void lse_destruir(t_lse *lista, void (*destruir_carga)(void *)) {
+    if (lista == NULL) {
+        return;
+    }
+    t_elem *atual = lista->inicio;
+    while (atual != NULL) {
+        t_elem *proximo = atual->prox;
+        if (destruir_carga != NULL) {
+            destruir_carga(atual->carga);
+        }
+        free(atual);
+        atual = proximo;
     }
     free(lista);
-
- /* TODO M03 */ }
+}

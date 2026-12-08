@@ -2,5 +2,6 @@
 #include <stdio.h>
 void miniplayer_exibir_apresentacao(void) {
     puts("MiniPlayer — projeto progressivo ICC002");
-    puts("M01: implemente musica_criar e musica_destruir.");
+    puts("Estado atual: M01-M08 (musica, lista encadeada, pilha, player com historico e fila).");
+    puts("Testes: make test_missoes test_proprios");
 }
