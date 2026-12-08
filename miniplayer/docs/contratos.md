@@ -145,3 +145,26 @@ Nenhuma assinatura nem retorno mudou; `lse.h` não foi alterado. Só mudou a rep
 | `lse_destruir`, `lse_buscar`, `lse_percorrer`, `lse_primeiro`, `lse_tamanho` | — | sem mudança | — |
 
 Testes: `missoes/M02`–`M08`, `tests/test_lse.c` e o teste próprio `tests/test_lse_fim.c`.
+
+---
+## M09 — Player com fila de reprodução (`player.h` / `player.c`)
+Tipo opaco: `struct player { t_musica *atual; t_pilha *historico; t_pilha *avanco; t_fila *fila; }` privada. Usa somente as interfaces públicas de `pilha.h` e `fila.h`. Todas as operações da M07 foram preservadas com a mesma assinatura e o mesmo contrato.
+
+**Invariantes:** (1) `atual == NULL` ⇒ histórico e avanço vazios (a fila **pode** ter itens antes da 1ª reprodução); (2) pilhas e fila nunca guardam `NULL` (o `player` valida antes de delegar, já que `fila_enfileirar` não valida); (3) o player nunca libera músicas; (4) toda operação que falha preserva o estado anterior (atual, histórico, avanço e fila); (5) a fila só é consumida por `player_proximo`.
+
+| Função | Contrato | Retorno | Custo |
+|---|---|---|---|
+| `t_player *player_criar(void)` | sem atual; duas pilhas e uma fila vazias. Em falha, libera tudo o que já foi alocado (fila, pilhas, controlador) | ponteiro ou `NULL` | O(1) |
+| `int player_enfileirar(t_player *p, t_musica *m)` | `p`/`m` NULL → 0. Acrescenta a referência ao **final** da fila; duplicatas são permitidas. Não muda atual nem pilhas. Falta de memória → 0, fila inalterada | 1 / 0 | O(1) |
+| `t_musica *player_proxima(const t_player *p)` | consulta a frente **sem retirar**; não altera nada | música ou `NULL` (fila vazia ou `p` NULL) | O(1) |
+| `int player_proximo(t_player *p)` | `p` NULL ou fila vazia → 0 sem alteração. Ordem: **consultar** a frente → `player_reproduzir(p, frente)` → só em sucesso **desenfileirar** uma entrada. Segue o contrato de `player_reproduzir`: se a frente for a atual, consome 1 entrada sem mudar histórico nem avanço; se for diferente, empilha a atual (nunca `NULL`) e **esvazia o avanço**. Se a reprodução falhar: 0, fila e estado intactos | 1 / 0 | O(k+1), k = entradas do avanço descartadas |
+| `int player_reproduzir(p, m)` | **inalterado** (M07). Seleção direta **não consome** a fila | 1 / 0 | O(1); O(k) |
+| `int player_anterior(p)` / `int player_avancar(p)` | **inalterados** (M07). Navegam só pelas pilhas, **sem consumir** a fila | 1 / 0 | O(1) |
+| `t_musica *player_atual(const p)` | **inalterado** | música ou `NULL` | O(1) |
+| `void player_destruir(t_player *p)` | libera as duas pilhas e a fila (callback `NULL`) e o controlador; **não** libera músicas; `NULL` aceito | — | O(h + a + q) |
+
+- **Por que o estado é preservado em `player_proximo`:** o único passo que aloca é empilhar a atual no histórico, dentro de `player_reproduzir`, e ele acontece antes de qualquer alteração. Desenfileirar de uma fila não vazia não aloca, então não falha. Retirar antes de reproduzir perderia a música da frente em caso de falha.
+- **Próximo ≠ Avançar:** `player_avancar` usa a pilha de avanço (músicas já tocadas e desfeitas com "anterior"). `player_proximo` usa a fila (músicas agendadas). Na simulação do enunciado, o último "avançar" falha porque o avanço foi esvaziado pela reprodução de C, mesmo que a fila já tenha sido usada.
+- **Propriedade:** a biblioteca é dona das músicas. Fila e pilhas guardam apenas referências emprestadas. Uma música enfileirada ou no histórico não pode ser excluída enquanto o player existir (a exclusão segura fica para missões posteriores).
+- **Delegação:** `fila_criar`, `fila_enfileirar`, `fila_frente`, `fila_desenfileirar` e `fila_destruir`, além das operações de pilha da M07. Não há acesso a `struct fila`, `t_lse` nem `t_elem`.
+- **Testes:** `missoes/M09/test_m09.c`, regressão M02–M08 (`make test_missoes`) e os testes próprios T61–T66 (`relatorio-testes.md`).

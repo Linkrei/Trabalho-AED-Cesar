@@ -130,3 +130,38 @@ Verificação por mutação (cada mutação aplicada em `lse.c` e depois desfeit
 
 Observações: a falha de alocação da fila não é simulada (a fila só repassa o retorno 0 da LSE, que não altera ponteiros antes de alocar o nó). `fila_criar` com falha parcial (lista não alocada) também não tem teste automático.
 Estado de `make test`: todos os testes passam (`test_musica`, `test_lse`, `test_pilha`, `test_fila`).
+
+## M09 — Integração da fila ao player
+| ID | Missão | Função/contrato | Entrada/cenário | Resultado esperado | Resultado obtido | Status |
+|---|---|---|---|---|---|---|
+| T52 | M09 | simulação do enunciado (`test_m09.c`) | reproduzir A; enfileirar B, C; próximo; anterior; próximo; avançar | estados da tabela do enunciado após cada passo; o último `avançar` retorna 0 sem alterar nada | idêntico | ok |
+| T53 | M09 | `player_enfileirar` | referência válida; duplicata; `p` `NULL`; `m` `NULL` | 1 / 1 (duplicata aceita) / 0 / 0; atual e pilhas inalteradas | idêntico | ok |
+| T54 | M09 | `player_proxima` | fila vazia; fila com B, C; `p` `NULL` | `NULL` / B (sem retirar, duas consultas seguidas) / `NULL` | idêntico | ok |
+| T55 | M09 | `player_proximo` com fila vazia ou `NULL` | fila vazia; `p` `NULL` | 0; atual, histórico, avanço e fila inalterados | idêntico | ok |
+| T56 | M09 | primeira reprodução pela fila | player novo; enfileirar A; próximo | atual = A; histórico vazio (não empilha `NULL`); fila vazia | idêntico | ok |
+| T57 | M09 | frente igual à atual | atual A, avanço não vazio; enfileirar A; próximo | 1; consome 1 entrada; histórico e avanço intactos | idêntico | ok |
+| T58 | M09 | frente diferente invalida o avanço | A, B; anterior (avanço = B); enfileirar C; próximo | atual C; histórico A; avanço vazio (`avançar` → 0) | idêntico | ok |
+| T59 | M09 | navegação e seleção não consomem a fila | fila B, C; `anterior`, `avançar`, `reproduzir(D)` | fila continua B, C (frente B) | idêntico | ok |
+| T60 | M09 | entradas inválidas e destruição | `player_destruir(NULL)`; criar e destruir com a fila cheia | sem efeito; sem falha | idêntico | ok |
+| T61 | M09 | **próprio**: duplicatas na fila | enfileirar B, B, C; próximo ×3 | B (entra no histórico), B (mesma: só consome), C; fila vazia ao fim | idêntico | ok |
+| T62 | M09 | **próprio**: músicas no heap | músicas via `musica_criar`, enfileiradas e reproduzidas; destruir o player | músicas intactas e liberadas só pela biblioteca (ASan) | idêntico | ok |
+| T63 | M09 | **próprio**: sequência longa | 500 músicas enfileiradas; próximo ×500; anterior até o início | ordem FIFO; histórico com 499 entradas; 0 nos limites | idêntico | ok |
+| T64 | M09 | **falha de alocação**: `player_criar` | `malloc` falha em cada chamada de `player_criar` (incluindo as da fila) | `NULL` e nenhum vazamento | idêntico | ok |
+| T65 | M09 | **falha de alocação**: `player_enfileirar` | `malloc` falha ao criar o nó da fila | 0; fila, atual e pilhas intactas | idêntico | ok |
+| T66 | M09 | **falha de alocação**: `player_proximo` | `malloc` falha ao empilhar a atual no histórico, com avanço não vazio | 0; a fila **não** perde a frente; atual, histórico e avanço intactos; funciona na tentativa seguinte | idêntico | ok |
+
+Comandos: `make test_m09`, `make test_missoes` (M02–M09), `make test` e `make test_proprios` (T29–T31, T35–T43, T50–T51, T61–T66).
+Memória: compilados com `-std=c11 -Wall -Wextra -Wpedantic -Werror -g -Iinclude -fsanitize=address,undefined`; sem avisos, erros nem vazamentos (LeakSanitizer ativo junto ao AddressSanitizer). Os testes de falha (T64–T66) reutilizam o `-Wl,--wrap=malloc` da M07.
+
+Verificação por mutação (cada mutação aplicada em `player.c` e depois desfeita):
+| Mutação | Detectada por |
+|---|---|
+| `player_proximo`: desenfileirar **antes** de reproduzir | só T66 (os testes do kit passam) |
+| `player_proximo`: não consumir a fila quando a frente é a atual | T57 e T61 |
+| `player_proximo`: empilhar no histórico mesmo quando a frente é a atual | T57 e T61 |
+| `player_anterior`/`avançar` consumindo a fila | T52 e T59 |
+| `player_criar` sem destruir as pilhas quando `fila_criar` falha | T64 (LeakSanitizer) |
+| `player_destruir` sem `fila_destruir` | T60 e T62 (LeakSanitizer) |
+
+Observações: os testes fornecidos não simulam falha de alocação; a preservação do estado em `player_proximo` vem da ordem consultar → reproduzir → retirar (o único passo que aloca é empilhar no histórico, antes de qualquer alteração; desenfileirar de fila não vazia não aloca). A exclusão de músicas referenciadas pela fila/pilhas continua fora do escopo (biblioteca é a dona; tratar quando houver exclusão).
+Estado de `make test`: todos os testes passam (`test_musica`, `test_lse`, `test_pilha`, `test_fila`).

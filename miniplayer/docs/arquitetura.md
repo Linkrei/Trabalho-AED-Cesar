@@ -6,11 +6,11 @@
 | lse | Nós genéricos e encadeamento | biblioteca padrão |
 | pilha | Política LIFO | lse |
 | fila | Política FIFO | lse |
-| player | Música atual, histórico e navegação (M07) | pilha, musica |
+| player | Música atual, histórico, navegação (M07) e fila de reprodução (M09) | pilha, fila, musica |
 | miniplayer | Simulação e integração | demais TADs |
 
 ## Diagrama de dependências
-MiniPlayer → (Player, Fila) ; Player → (Pilha ×2, Música) ; Pilha/Fila → LSE → t_elem interno.
+MiniPlayer → Player ; Player → (Pilha ×2, Fila, Música) ; Pilha/Fila → LSE → t_elem interno.
 
 ## Decisões técnicas (preencher)
 - Por que `void *`?
@@ -244,3 +244,70 @@ Espaço: um ponteiro a mais por lista, O(1). Custos desconsideram callbacks e as
 ### Respostas às questões do enunciado
 - **Por que remover o último nó continua O(n) mesmo com `fim`?** Para tirar o último é preciso atualizar o `prox` do **penúltimo**, e o nó não aponta para trás; achá-lo exige percorrer. O `fim` ajuda a inserir atrás, não a remover atrás. A fila não precisa disso: remove sempre na frente.
 - **Por que o risco aumenta com o `fim`?** Há agora um segundo ponteiro que precisa concordar com a cadeia depois de **toda** mutação. Esquecer de atualizá-lo na remoção do último nó ou do único nó deixa `fim` apontando para memória liberada, e a inserção seguinte escreve nela (uso após liberação). Daí o teste de invariantes depois de cada operação (`tests/test_lse_fim.c`).
+
+## M09 — Integração da fila ao player
+`t_player` (opaco, em `player.c`) ganhou um quarto campo privado: `{ t_musica *atual; t_pilha *historico; t_pilha *avanco; t_fila *fila; }`. O player usa **somente** as interfaces públicas de `pilha.h` e `fila.h`. Nenhum cabeçalho anterior mudou, e `player.h` só recebeu três declarações novas.
+
+```
+                 ┌──────────── player ────────────┐
+historico (pilha) │  base → [A] → topo             │
+atual             │  [C]                           │
+avanco (pilha)    │  base → topo   (vazia)         │
+fila (FIFO)       │  frente → [D] → [E] → traseira │
+                 └────────────────────────────────┘
+       anterior/avançar: pilhas ↔ atual (não tocam a fila)
+       próximo: frente da fila → atual (atual anterior → histórico)
+```
+
+Dois mecanismos diferentes de "seguir em frente":
+- **Avançar** refaz a navegação pelo histórico. Ele usa a pilha de avanço, que guarda as músicas já tocadas e desfeitas com "anterior".
+- **Próximo** consome a fila, que guarda as músicas agendadas e que ainda não foram tocadas.
+
+Invariantes (as da M07, com acréscimos):
+1. `atual == NULL` ⇒ histórico e avanço vazios. A fila **pode** ter itens antes da primeira reprodução.
+2. Pilhas e fila nunca guardam `NULL`. `player_enfileirar` faz essa validação porque `fila_enfileirar` não faz.
+3. O player nunca libera músicas: pilhas e fila são destruídas com callback `NULL`.
+4. Só `player_proximo` consome a fila. `reproduzir`, `anterior` e `avançar` não a tocam.
+
+Simulação do enunciado (histórico e avanço de base → topo; fila de frente → fim):
+```
+ação              histórico  atual  avanço  fila
+reproduzir A      —          A      —       —
+enfileirar B, C   —          A      —       B,C
+próximo           A          B      —       C      (B sai da fila; A vai ao histórico)
+anterior          —          A      B       C      (fila intacta)
+próximo           A          C      —       —      (C ≠ atual: avanço B descartado)
+avançar           A          C      —       —      → 0, nada muda
+```
+O último passo mostra a diferença entre os dois mecanismos. A fila já foi usada e o avanço foi esvaziado quando C passou a tocar, então não há para onde avançar.
+
+`player_proximo` reutiliza `player_reproduzir`, na ordem **segura contra falha de alocação**:
+1. `player_proxima` (equivale a `fila_frente`) apenas consulta. Se o resultado for `NULL`, retorna 0 sem mexer em nada.
+2. `player_reproduzir(p, frente)` é o único passo que aloca, porque empilha a atual no histórico. Se falhar, retorna 0 e **nada mudou**, nem a fila. Se a frente for a música atual, retorna 1 sem alterar nada.
+3. `fila_desenfileirar` retira exatamente uma entrada. Como a fila não está vazia, essa remoção não aloca e não pode falhar.
+
+Reutilizar `reproduzir` mantém uma única regra de reprodução: não empilhar `NULL` na primeira vez, não mexer em nada quando a música é a mesma, descartar o avanço quando é outra. Se `proximo` tivesse uma cópia dessa lógica, as duas versões poderiam divergir.
+
+Análise de falhas de alocação (`malloc` retornando `NULL`):
+| Operação | O que aloca | Se falhar |
+|---|---|---|
+| `player_criar` | player, 2 × (pilha + lista), fila + lista | libera o que já foi alocado, na ordem inversa, e devolve `NULL` |
+| `player_enfileirar` | 1 nó na fila | retorna 0; fila, atual e pilhas intactas |
+| `player_proximo` | 1 nó no histórico (via `reproduzir`) | retorna 0; a frente **continua** na fila; atual, histórico e avanço intactos |
+| `player_reproduzir` / `anterior` / `avançar` | como na M07 | como na M07 |
+| `player_proxima`, `player_atual`, `player_destruir` | nada | — |
+
+Complexidade (assumindo alocação de custo constante e o `fim` da M08):
+| Operação | Custo |
+|---|---|
+| `player_enfileirar`, `player_proxima` | O(1) |
+| `player_proximo` | O(k+1), em que k são as entradas do avanço descartadas quando a música muda |
+| `player_anterior`, `player_avancar` | O(1) |
+| `player_destruir` | O(h + a + q): histórico, avanço e fila |
+Espaço: um ponteiro a mais no player, mais um nó por música enfileirada. As músicas não são copiadas.
+
+Respostas às questões de reflexão:
+- **Por que consultar antes de retirar?** Se a remoção viesse antes e `reproduzir` falhasse, a música da frente estaria perdida e não haveria como devolvê-la à frente, porque a fila só insere atrás. Consultar primeiro deixa a retirada para o fim, depois do único passo que pode falhar.
+- **Por que a fila não é o mesmo que o avanço?** O avanço é consequência da navegação: ele se esvazia quando outra música é selecionada. A fila é uma agenda explícita do usuário e só diminui com `próximo`. Juntar as duas estruturas faria um `reproduzir` apagar músicas agendadas, ou um `anterior` misturar o histórico com a agenda.
+- **Por que duplicatas são permitidas?** A fila guarda referências por posição, assim como o histórico (M07). Enfileirar B duas vezes é um pedido legítimo. Se B já for a atual quando chegar à frente, `próximo` só consome a entrada.
+- **Referências pendentes:** agora a mesma música pode estar referenciada em três lugares (histórico, avanço e fila), além da biblioteca, que é a dona. A exclusão ficou fora do escopo da M09. As opções levantadas na M07 continuam valendo, e a fila acrescenta uma quarta estrutura a filtrar: dá para reconstruí-la desenfileirando tudo para uma fila auxiliar e pulando a música excluída, em O(q).

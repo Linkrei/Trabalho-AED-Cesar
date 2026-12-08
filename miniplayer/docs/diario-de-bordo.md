@@ -1,7 +1,7 @@
 # Diário de bordo
 
 ## Missão M01 — 11/11
-- Integrantes e papéis: Caio Sam Catique Bentes(criador) / Guilherme Oliveira de Souza (revisador)
+- Integrantes e papéis: Heitor Oliveira Rocha (criador) / Giovanne (revisador)
 - Objetivo: Desenvolvimento de um mini player de música utilizando conceitos de estruturas de dados dinâmicas.
 - O que implementamos: `musica_criar` e `musica_destruir`, e `musica_imprimir` (pedida pelo professor ao final da aula).
 - Decisão técnica e justificativa: a função de impressão foi requisitada pelo professor. Na revisão final, a cópia de strings passou de `strcpy` para cópia truncada com `'\0'` garantido (o kit pedia "cópia segura de strings"), e `musica_destruir` passou a aceitar `NULL`.
@@ -10,7 +10,7 @@
 - Próxima ação: M02.
 
 ## Missão M02 — 13/11
-- Integrantes e papéis: Guilherme Oliveira de Souza (criador) / Caio Sam Catique Bentes(revisador)
+- Integrantes e papéis: Heitor Oliveira Rocha (criador) / Giovanne(revisador)
 - Objetivo: lista vazia (`lse_criar`, `lse_tamanho`, `lse_primeiro`, `lse_destruir`).
 - O que implementamos: as quatro funções em `src/lse.c`.
 - Decisão técnica: `lse_tamanho(NULL)` devolve 0 em vez de abortar com `assert` (um `assert` some com `-DNDEBUG`; devolver 0 é consistente com `lse_primeiro(NULL)`).
@@ -19,7 +19,7 @@
 - Próxima ação: M03.
 
 ## Missão M03 — 16/11
-- Integrantes e papéis: Caio Sam Catique Bentes(criador) / Guilherme Oliveira de Souza (revisador)
+- Integrantes e papéis: Heitor Oliveira Rocha (criador) / Giovanne (revisador)
 - Objetivo: inserção no início, percurso por callback e destruição com destrutor opcional.
 - O que implementamos: `lse_inserir_inicio` (com verificação de `lista == NULL` e de `malloc`), `lse_percorrer`, `lse_destruir` completo; testes de `missoes/M03/test_m03.c` (os `assert(1==0)` do modelo foram substituídos por testes reais).
 - Decisão técnica: carga `NULL` é permitida (um nó ainda é um nó), com a ambiguidade documentada em `contratos.md`.
@@ -29,7 +29,7 @@
 - Próxima ação: M04.
 
 ## Missão M04 — 18/11
-- Integrantes e papéis: Guilherme Oliveira de Souza (criador) / Caio Sam Catique Bentes(revisador)
+- Integrantes e papéis: Heitor Oliveira Rocha (criador) / Giovanne (revisador)
 - Objetivo: `lse_inserir_fim`, `lse_buscar`, `lse_remover`, `lse_remover_inicio`.
 - O que implementamos: as quatro operações sem ponteiro `fim` (inserção O(n)); testes completos em `missoes/M04/test_m04.c`, incluindo chave duplicada, remoção de único elemento e reinserção.
 - Decisão técnica: `lse_remover` usa ponteiro `anterior` e remove só a primeira ocorrência; libera só o nó.
@@ -40,7 +40,7 @@
 
 
 ## Missão M05 — 23/11
-- Integrantes e papéis:  Caio Sam Catique Bentes(criador) / Guilherme Oliveira de Souza (revisador)
+- Integrantes e papéis:  Giovanne (criador) / Heitor Oliveira Rocha (revisador)
 - Objetivo: implementar a inserção ordenada genérica (`lse_inserir_ordenado`), estável, sem expor `t_elem` e sem alterar a lista em caso de falha.
 - O que implementamos: a função em `src/lse.c` (validação, criação do nó, laço com `anterior`/`atual`, ligação do novo nó e `tamanho++`) e os testes de `missoes/M05/test_m05.c`, substituindo os `assert(1==0)` do modelo por casos reais.
 - Decisão técnica e justificativa: o laço avança enquanto `comparar(atual->carga, carga) <= 0`, para que elementos iguais mantenham a ordem de chegada (estabilidade). O nó é criado antes de percorrer a lista, para que uma falha de `malloc` não deixe a lista alterada. Mantivemos o tipo `t_comparador` do kit.
@@ -51,7 +51,7 @@
 
 
 ## Missão M06 — 25/11
-- Integrantes e papéis: Guilherme Oliveira de Souza (criador) / Caio Sam Catique Bentes (revisador) 
+- Integrantes e papéis: Giovanne (criador) / Heitor Oliveira Rocha (revisador) 
 - Objetivo: TAD Pilha genérica (LIFO) por composição sobre a LSE, sem acessar `t_elem` nem duplicar encadeamento.
 - O que implementamos: as cinco funções de `src/pilha.c` (`criar`, `empilhar`, `desempilhar`, `topo`, `destruir`) e o teste próprio `tests/test_pilha_intercalacao.c` (cenário da atividade 1, 1000 operações intercaladas contra um modelo de contagem, destruição com callback após desempilhar).
 - Decisão técnica e justificativa: o topo é o **início** da lista, pois é lá que a LSE insere/remove em O(1) (não temos ponteiro `fim`). `pilha_criar` libera a pilha se `lse_criar` falhar (falha parcial). A pilha não valida carga `NULL`: documentamos que cargas devem ser não nulas.
@@ -60,7 +60,7 @@
 - Próxima ação: M07 (player com duas pilhas).
 
 ## Missão M07 — 27/11
-- Integrantes e papéis: Caio Sam Catique Bentes (criador) / Guilherme Oliveira de Souza (revisador) 
+- Integrantes e papéis: Heitor Oliveira Rocha (criador) / Giovanne (revisador) 
 - Objetivo: navegação anterior/avançar com duas instâncias independentes de `t_pilha`, sem violar encapsulamento e sem liberar músicas.
 - O que implementamos: `include/player.h` e `src/player.c` (`player_criar`, `player_reproduzir`, `player_anterior`, `player_avancar`, `player_atual`, `player_destruir`); testes próprios `tests/test_player_proprio.c` e `tests/test_player_falhas.c`; alvos `test_proprios` e `test_missoes` no Makefile.
 - Decisão técnica e justificativa: `anterior` e `avançar` compartilham a rotina privada `transferir(origem, destino)`, que **consulta o topo, empilha no destino e só depois remove da origem**; assim, se `malloc` falhar, nada foi alterado. Em `reproduzir`, a atual é empilhada **antes** de esvaziar o avanço, para que uma falha não destrua o "futuro". Selecionar a mesma referência é sucesso sem efeito.
@@ -70,7 +70,7 @@
 - Próxima ação: M08 (fila).
 
 ## Missão M08 — 30/11
-- Integrantes e papéis: Guilherme Oliveira de Souza (criador) / Caio Sam Catique Bentes (revisador) 
+- Integrantes e papéis: Heitor Oliveira Rocha (criador) / Giovanne (revisador) 
 - Objetivo: TAD Fila genérica (FIFO) por composição sobre a LSE (etapa A) e, depois, otimizar `lse_inserir_fim` para O(1) com o ponteiro `fim`, sem mudar a API (etapa B).
 - O que implementamos: as cinco funções de `src/fila.c`; em `src/lse.c`, o campo privado `t_elem *fim` e a revisão de todas as funções que alteram a estrutura (`criar`, `inserir_inicio`, `inserir_fim`, `inserir_ordenado`, `remover_inicio`, `remover`); o teste próprio `tests/test_lse_fim.c` e o alvo dele em `test_proprios`.
 - Decisão técnica e justificativa: a frente da fila é o **início** da lista e a traseira é o **fim**, porque a remoção no início já era O(1) e só a inserção no fim era O(n). Etapa A antes da B, para provar a fila com a LSE antiga e depois ver que a otimização não quebra nada. `fim` só existe em `lse.c`; o `lse.h` e os contratos anteriores não mudaram. Em `lse_remover`, se o nó removido é o último, `fim` recua para `anterior` (que já é `NULL` quando o nó era o único).
@@ -79,4 +79,13 @@
 - Dificuldade/dúvida em aberto: a falha de `malloc` na fila não é simulada (só `player` tem teste com `--wrap=malloc`); a fila herda o comportamento da LSE, que já retorna 0 antes de alterar ponteiros. Como a fila vai evitar referências pendentes quando a biblioteca excluir uma música enfileirada fica para a integração (M09).
 - Próxima ação: M09 (integração da fila com o `player`).
 
-## Missão M09 — 30/11
+## Missão M09 — 02/12
+- Integrantes e papéis: Heitor Oliveira Rocha (criador) / Giovanne (revisador)
+- Objetivo: integrar a fila FIFO da M08 ao controlador `player` da M07, com as novas operações `player_enfileirar`, `player_proxima` e `player_proximo`. Histórico, avanço e música atual devem manter os contratos anteriores, e o controlador só guarda referências emprestadas da biblioteca.
+- O que implementamos: o campo privado `t_fila *fila` em `src/player.c` e as três funções novas declaradas em `include/player.h`. Em `player_criar`, a fila é criada depois das pilhas; se qualquer alocação falhar, tudo o que já existia é liberado na ordem inversa. `player_destruir` libera histórico, avanço e fila, nunca as músicas. Também revisamos `player_anterior`, `player_avancar` e `player_reproduzir` para confirmar que nenhuma delas consome a fila. `miniplayer_exibir_apresentacao` e os módulos anteriores continuam como estavam.
+- Decisão técnica e justificativa: `player_proximo` reutiliza `player_reproduzir` em vez de repetir a regra de reprodução. Assim existe uma única regra para a primeira música sem empilhar NULL, para a referência igual à atual sem mudar nada e para a troca que invalida o avanço. A ordem é **consultar → reproduzir → retirar**: `player_proxima` lê a frente, `player_reproduzir` tenta tocar e só depois de sucesso vem `fila_desenfileirar`. Dentro de `player_reproduzir`, o único passo que aloca (empilhar a atual no histórico) vem antes de limpar o avanço e trocar a atual. Pilha e fila são usadas só pelas interfaces públicas, e `lse.h`, `pilha.h` e `fila.h` não mudaram.
+- Problema encontrado e solução: retirar da fila antes de reproduzir perderia a música se o empilhamento no histórico falhasse por falta de memória, e o estado ficaria inconsistente. Por isso a fila só é alterada depois que a reprodução dá certo. Retirar de uma fila não vazia não aloca memória, então esse último passo não falha e o estado anterior fica preservado. Outro ponto de atenção é que "Avançar" (pilha de avanço) e "Próximo" (fila) são operações distintas. O teste da simulação cobre exatamente esse caso: o último Avançar falha sem consumir nada.
+- Evidências de testes: `make test_m09` → "M09: testes aprovados". Ele cobre a simulação do enunciado passo a passo (histórico, atual, avanço e fila conferidos após cada operação) e entradas inválidas (`NULL` em `p` ou `m`). Cobre também a fila vazia em `player_proxima` e `player_proximo`, a frente igual à atual (consome uma entrada sem mexer em histórico e avanço), a primeira reprodução pela fila sem empilhar NULL e duplicatas consumidas uma por vez. Por fim, confirma que `player_anterior`, `player_avancar` e `player_reproduzir` não consomem a fila, e que as músicas seguem válidas na biblioteca após `player_destruir`. `make test_missoes` (M02–M09), `make test` e `make test_proprios` passam com ASan/UBSan e LeakSanitizer.
+- Próxima ação: M10
+
+## Missão M10 - 04/12
